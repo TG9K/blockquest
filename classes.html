@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>クラスの編成と管理 — BlockQuest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<style>
+  .page-head { background: #fff; border-bottom: 1px solid var(--line); padding: 26px 0; }
+  .layout { display: grid; grid-template-columns: 288px 1fr; gap: 22px; align-items: start; padding: 24px 0 60px; }
+
+  .class-item {
+    display: block; width: 100%; text-align: left; background: #fff; border: 1.5px solid var(--line);
+    border-radius: 14px; padding: 14px 16px; cursor: pointer; font-family: inherit; margin-bottom: 10px;
+    transition: .12s;
+  }
+  .class-item:hover { border-color: var(--brand); }
+  .class-item.on { border-color: var(--brand); background: var(--brand-light); box-shadow: 0 0 0 3px rgba(79,91,213,.1); }
+  .class-item .nm { font-weight: 800; font-size: .98rem; color: var(--ink); }
+  .class-item .mt { font-size: .78rem; color: var(--ink-3); }
+
+  .cls-hero { display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: center; padding: 22px 24px; }
+  .code-box {
+    display: flex; align-items: center; gap: 12px; background: #1b1d2a; color: #fff;
+    padding: 12px 18px; border-radius: 14px;
+  }
+  .code-box .cd { font-size: 1.35rem; font-weight: 800; letter-spacing: .16em; }
+  .code-box .lb { font-size: .7rem; color: #9aa0bd; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 0 24px 22px; }
+  .kpi { background: #f6f7fb; border-radius: 14px; padding: 14px; text-align: center; }
+  .kpi b { display: block; font-size: 1.4rem; color: var(--brand); line-height: 1.3; }
+  .kpi span { font-size: .76rem; color: var(--ink-3); }
+
+  .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+  .search { position: relative; }
+  .search input { padding-left: 36px; width: 220px; }
+  .search::before { content: '🔍'; position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: .85rem; }
+
+  /* しんちょくマトリクス */
+  .matrix { min-width: 640px; }
+  .matrix th.stg { writing-mode: horizontal-tb; text-align: center; width: 40px; }
+  .cellmark { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center;
+    margin: 0 auto; font-size: .72rem; font-weight: 800; }
+  .cellmark.done { background: #2fb344; color: #fff; }
+  .cellmark.part { background: #ffd166; color: #7a5200; }
+  .cellmark.none { background: #eef0f5; color: #b9bcca; }
+  .legend { display: flex; gap: 16px; font-size: .78rem; color: var(--ink-3); align-items: center; }
+  .legend i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; vertical-align: -2px; margin-right: 5px; }
+
+  .flagdot { font-size: .74rem; font-weight: 800; }
+  .rowsel { width: 16px; height: 16px; accent-color: var(--brand); }
+
+  @media (max-width: 940px) { .layout { grid-template-columns: 1fr; } .kpis { grid-template-columns: repeat(2,1fr); } .cls-hero { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body data-page="classes">
+<header id="site-header"></header>
+
+<section class="page-head">
+  <div class="wrap-lg row-between">
+    <div>
+      <span class="badge purple" style="background:#f3e9ff;color:#7a3fc4">先生用</span>
+      <h1 class="mt-1 mb-0" style="font-size:1.6rem">クラスの編成と管理</h1>
+      <p class="muted mb-0 small">クラスを作り、名簿を登録し、進み具合を確認します。</p>
+    </div>
+    <div class="row">
+      <button class="btn btn-ghost" onclick="openModal('importModal')">📥 名簿を取り込む</button>
+      <button class="btn btn-primary" onclick="openModal('newClassModal')">＋ クラスを作成</button>
+    </div>
+  </div>
+</section>
+
+<main class="wrap-lg layout">
+  <!-- クラス一覧 -->
+  <aside>
+    <div class="small muted" style="font-weight:800;margin-bottom:8px">担当クラス（<span id="clsCount">0</span>）</div>
+    <div id="classList"></div>
+    <button class="btn btn-soft btn-block btn-sm" onclick="openModal('newClassModal')">＋ 新しいクラス</button>
+  </aside>
+
+  <!-- クラス詳細 -->
+  <section>
+    <div class="card">
+      <div class="cls-hero">
+        <div>
+          <h2 class="mb-0" id="clsName" style="font-size:1.35rem"></h2>
+          <div class="row small muted" style="gap:14px;flex-wrap:wrap">
+            <span id="clsCourse"></span><span id="clsPeriod"></span><span id="clsCreated"></span>
+          </div>
+        </div>
+        <div class="code-box">
+          <div>
+            <div class="lb">クラスコード</div>
+            <div class="cd" id="clsCode"></div>
+          </div>
+          <button class="btn btn-accent btn-sm" onclick="copyCode()">コピー</button>
+        </div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><b id="kStudents">0</b><span>登録人数</span></div>
+        <div class="kpi"><b id="kAvg">0%</b><span>平均しんちょく</span></div>
+        <div class="kpi"><b id="kDone">0</b><span>コース修了</span></div>
+        <div class="kpi"><b id="kHelp">0</b><span>要フォロー</span></div>
+      </div>
+    </div>
+
+    <div class="tabs mt-3">
+      <button class="active" data-tab="roster" onclick="setTab('roster')">👥 名簿</button>
+      <button data-tab="progress" onclick="setTab('progress')">📊 しんちょく</button>
+      <button data-tab="settings" onclick="setTab('settings')">⚙️ クラス設定</button>
+    </div>
+
+    <!-- 名簿 -->
+    <div id="tab-roster">
+      <div class="toolbar">
+        <div class="search"><input class="input" id="q" placeholder="児童生徒を検索" oninput="renderRoster()"></div>
+        <select class="select" id="sortBy" style="width:auto" onchange="renderRoster()">
+          <option value="name">名前順</option>
+          <option value="progress">しんちょく順</option>
+          <option value="last">最終ログイン順</option>
+        </select>
+        <div class="grow"></div>
+        <span class="small muted" id="selInfo"></span>
+        <button class="btn btn-ghost btn-sm" onclick="bulk('move')">別クラスへ移動</button>
+        <button class="btn btn-ghost btn-sm" onclick="bulk('reset')">パスワード再発行</button>
+        <button class="btn btn-danger btn-sm" onclick="bulk('remove')">名簿から削除</button>
+        <button class="btn btn-primary btn-sm" onclick="openModal('addStudentModal')">＋ 追加</button>
+      </div>
+
+      <div class="card table-scroll">
+        <table class="tbl">
+          <thead><tr>
+            <th style="width:34px"><input type="checkbox" class="rowsel" id="selAll" onchange="toggleAll(this)"></th>
+            <th>なまえ</th><th>ログインID</th><th>しんちょく</th><th>★</th>
+            <th>最終ログイン</th><th>ようす</th><th style="width:60px"></th>
+          </tr></thead>
+          <tbody id="rosterBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- しんちょく -->
+    <div id="tab-progress" style="display:none">
+      <div class="toolbar">
+        <div class="legend">
+          <span><i style="background:#2fb344"></i>クリア</span>
+          <span><i style="background:#ffd166"></i>とちゅう</span>
+          <span><i style="background:#eef0f5"></i>未着手</span>
+        </div>
+        <div class="grow"></div>
+        <button class="btn btn-ghost btn-sm" onclick="BQ.toast('CSVは出力されません（モック）')">⬇ CSVで書き出し</button>
+      </div>
+      <div class="card table-scroll">
+        <table class="tbl matrix">
+          <thead><tr id="stgRow"><th>なまえ</th></tr></thead>
+          <tbody id="matrixBody"></tbody>
+        </table>
+      </div>
+      <div class="card card-pad mt-3">
+        <h3 style="font-size:1rem">つまずきが多いステージ</h3>
+        <p class="small muted">同じステージで複数の児童が止まっている場合、全体解説のタイミングです。</p>
+        <div id="stuckList"></div>
+      </div>
+    </div>
+
+    <!-- 設定 -->
+    <div id="tab-settings" style="display:none">
+      <div class="grid grid-2">
+        <div class="card card-pad">
+          <h3 style="font-size:1rem">基本設定</h3>
+          <div class="field"><label>クラス名</label><input class="input" id="setName"></div>
+          <div class="field"><label>担当コース</label><select class="select" id="setCourse"></select></div>
+          <div class="field"><label>授業時間</label><input class="input" id="setPeriod"></div>
+          <button class="btn btn-primary" onclick="saveSettings()">変更を保存</button>
+        </div>
+        <div>
+          <div class="card card-pad">
+            <h3 style="font-size:1rem">ログイン方法</h3>
+            <div class="field"><label class="checkbox"><input type="checkbox" checked> 絵文字パスワード（低学年向け）</label></div>
+            <div class="field"><label class="checkbox"><input type="checkbox" checked> クラスコード＋名簿から選択</label></div>
+            <div class="field"><label class="checkbox"><input type="checkbox"> Google アカウント連携</label></div>
+            <div class="hint">変更すると次回ログインから適用されます。</div>
+          </div>
+          <div class="card card-pad mt-3" style="border-color:#f7c8d3">
+            <h3 style="font-size:1rem;color:var(--pink)">危険な操作</h3>
+            <p class="small muted">クラスを削除すると、児童生徒の学習履歴も見られなくなります。</p>
+            <button class="btn btn-danger btn-sm" onclick="deleteClass()">このクラスを削除</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- クラス作成モーダル -->
+<div class="modal-back" id="newClassModal">
+  <div class="modal">
+    <div class="modal-body">
+      <h3>クラスを作成</h3>
+      <div class="field"><label>クラス名</label><input class="input" id="ncName" placeholder="例：6年3組"></div>
+      <div class="field"><label>学年</label>
+        <select class="select" id="ncGrade">
+          <option>小1</option><option>小2</option><option>小3</option>
+          <option>小4</option><option>小5</option><option selected>小6</option><option>中1〜中3</option>
+        </select>
+      </div>
+      <div class="field"><label>割り当てるコース</label><select class="select" id="ncCourse"></select></div>
+      <div class="field"><label>授業時間（任意）</label><input class="input" id="ncPeriod" placeholder="例：月・水 3限"></div>
+      <div class="notice info"><span>ℹ️</span><span>作成するとクラスコードが自動発行されます。児童生徒はそのコードで参加します。</span></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" data-close>キャンセル</button>
+      <button class="btn btn-primary" onclick="createClass()">作成する</button>
+    </div>
+  </div>
+</div>
+
+<!-- 児童追加モーダル -->
+<div class="modal-back" id="addStudentModal">
+  <div class="modal">
+    <div class="modal-body">
+      <h3>児童生徒を追加</h3>
+      <div class="field"><label>なまえ</label><input class="input" id="asName" placeholder="例：山田 たろう"></div>
+      <div class="field"><label>ログインID</label><input class="input" id="asLogin" placeholder="例：yamada_t"></div>
+      <div class="hint">パスワードは初回ログイン時に絵文字3つで設定されます。</div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" data-close>キャンセル</button>
+      <button class="btn btn-primary" onclick="addStudent()">名簿に追加</button>
+    </div>
+  </div>
+</div>
+
+<!-- 名簿取り込みモーダル -->
+<div class="modal-back" id="importModal">
+  <div class="modal">
+    <div class="modal-body">
+      <h3>名簿を取り込む</h3>
+      <p class="small muted">1行につき「なまえ,ログインID」の形式で貼り付けてください。</p>
+      <textarea class="input" id="impText" rows="6" placeholder="山田 たろう,yamada_t&#10;佐々木 はな,sasaki_h"></textarea>
+      <div class="row mt-2">
+        <button class="btn btn-ghost btn-sm" onclick="BQ.toast('Google Classroom 連携（モック）')">Google Classroom から</button>
+        <button class="btn btn-ghost btn-sm" onclick="BQ.toast('CSVアップロード（モック）')">CSVファイル</button>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" data-close>キャンセル</button>
+      <button class="btn btn-primary" onclick="importRoster()">取り込む</button>
+    </div>
+  </div>
+</div>
+
+<footer id="site-footer"></footer>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/common.js"></script>
+<script>
+/* ---- クラスデータ（localStorage に保存して画面間で共有） ---- */
+let classes;
+try { classes = JSON.parse(localStorage.getItem('bq_classes')) || null; } catch (e) { classes = null; }
+if (!classes || !classes.length) classes = JSON.parse(JSON.stringify(CLASSES));
+function persist() { localStorage.setItem('bq_classes', JSON.stringify(classes)); }
+
+let current = classes[0];
+let selected = new Set();
+const AV = ['brand', 'teal', 'pink', 'purple', 'green', ''];
+
+/* ---- モーダル ---- */
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+document.querySelectorAll('[data-close]').forEach(b =>
+  b.onclick = () => b.closest('.modal-back').classList.remove('open'));
+
+/* ---- 左のクラス一覧 ---- */
+function renderClassList() {
+  const host = document.getElementById('classList');
+  host.innerHTML = '';
+  classes.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'class-item' + (c.id === current.id ? ' on' : '');
+    const avg = Math.round(c.students.reduce((s, x) => s + x.progress, 0) / (c.students.length || 1));
+    b.innerHTML = `<div class="nm">${BQ.esc(c.name)}</div>
+      <div class="mt">${c.students.length}人 ・ 平均 ${avg}%</div>
+      <div class="bar mt-1"><span style="width:${avg}%"></span></div>`;
+    b.onclick = () => { current = c; selected.clear(); renderAll(); };
+    host.appendChild(b);
+  });
+  document.getElementById('clsCount').textContent = classes.length;
+}
+
+/* ---- ヘッダー ---- */
+function renderHero() {
+  const c = current;
+  document.getElementById('clsName').textContent = c.name;
+  document.getElementById('clsCode').textContent = c.code;
+  document.getElementById('clsCourse').textContent = '📘 ' + getCourse(c.course).title;
+  document.getElementById('clsPeriod').textContent = '🕐 ' + (c.period || '未設定');
+  document.getElementById('clsCreated').textContent = '📅 ' + c.created + ' 作成';
+  const avg = Math.round(c.students.reduce((s, x) => s + x.progress, 0) / (c.students.length || 1));
+  document.getElementById('kStudents').textContent = c.students.length;
+  document.getElementById('kAvg').textContent = avg + '%';
+  document.getElementById('kDone').textContent = c.students.filter(s => s.progress >= 100).length;
+  document.getElementById('kHelp').textContent = c.students.filter(s => s.flag === 'help' || s.flag === 'slow').length;
+}
+
+function copyCode() {
+  navigator.clipboard && navigator.clipboard.writeText(current.code);
+  BQ.toast('クラスコード ' + current.code + ' をコピーしました');
+}
+
+/* ---- 名簿 ---- */
+const FLAGS = {
+  help: ['要フォロー', 'pink'], slow: ['ペース注意', 'amber'], done: ['修了', 'green']
+};
+function renderRoster() {
+  const q = document.getElementById('q').value.trim();
+  const sort = document.getElementById('sortBy').value;
+  let list = current.students.slice();
+  if (q) list = list.filter(s => s.name.includes(q) || s.kana.includes(q) || s.login.includes(q));
+  if (sort === 'progress') list.sort((a, b) => b.progress - a.progress);
+  else if (sort === 'last') list.sort((a, b) => b.lastActive.localeCompare(a.lastActive));
+  else list.sort((a, b) => a.kana.localeCompare(b.kana, 'ja'));
+
+  const body = document.getElementById('rosterBody');
+  body.innerHTML = '';
+  list.forEach((s, i) => {
+    const tr = document.createElement('tr');
+    const f = FLAGS[s.flag];
+    tr.innerHTML = `
+      <td><input type="checkbox" class="rowsel" ${selected.has(s.id) ? 'checked' : ''}
+           onchange="toggleOne('${s.id}', this.checked)"></td>
+      <td><div class="row"><span class="avatar sm ${AV[i % AV.length]}">${BQ.esc(BQ.initials(s.name))}</span>
+          <div><b>${BQ.esc(s.name)}</b><br><span class="small muted">${BQ.esc(s.kana)}</span></div></div></td>
+      <td><code class="small">${BQ.esc(s.login)}</code></td>
+      <td><div class="row"><span class="bar" style="width:90px"><span style="width:${s.progress}%;
+          background:${s.progress >= 80 ? '#2fb344' : s.progress >= 50 ? '#ff9f1c' : '#ef476f'}"></span></span>
+          <span class="small" style="font-weight:800">${s.progress}%</span></div></td>
+      <td>${BQ.starHtml(Math.min(3, Math.round(s.stars / 4)), 3)} <span class="small muted">${s.stars}</span></td>
+      <td class="small muted">${s.lastActive}</td>
+      <td>${f ? `<span class="badge ${f[1]}">${f[0]}</span>` : '<span class="small muted">—</span>'}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="BQ.toast('${BQ.esc(s.name)}さんの学習履歴（モック）')">詳細</button></td>`;
+    body.appendChild(tr);
+  });
+  if (!list.length) body.innerHTML = '<tr><td colspan="8" class="empty">該当する児童生徒がいません</td></tr>';
+  updateSelInfo();
+}
+
+function toggleOne(id, on) { on ? selected.add(id) : selected.delete(id); updateSelInfo(); }
+function toggleAll(cb) {
+  selected.clear();
+  if (cb.checked) current.students.forEach(s => selected.add(s.id));
+  renderRoster();
+}
+function updateSelInfo() {
+  document.getElementById('selInfo').textContent = selected.size ? `${selected.size}人を選択中` : '';
+}
+function bulk(kind) {
+  if (!selected.size) { BQ.toast('先に児童生徒を選んでください'); return; }
+  if (kind === 'remove') {
+    if (!confirm(`${selected.size}人を名簿から削除しますか？`)) return;
+    current.students = current.students.filter(s => !selected.has(s.id));
+    selected.clear(); persist(); renderAll();
+    BQ.toast('名簿から削除しました');
+  } else if (kind === 'reset') {
+    BQ.toast(`${selected.size}人のパスワードを再発行しました（モック）`);
+  } else {
+    BQ.toast(`${selected.size}人の移動先を選択（モック）`);
+  }
+}
+
+/* ---- しんちょくマトリクス ---- */
+function allStages() {
+  const c = getCourse(current.course);
+  const out = [];
+  c.lessons.forEach(ls => {
+    const lv = getLevels(c.id, ls.id);
+    if (lv) lv.forEach((l, i) => out.push({ lesson: ls.title, no: out.length + 1, title: l.title }));
+  });
+  return out.length ? out : Array.from({ length: 9 }, (_, i) => ({ lesson: '—', no: i + 1, title: 'ステージ' + (i + 1) }));
+}
+
+function renderMatrix() {
+  const stages = allStages();
+  document.getElementById('stgRow').innerHTML = '<th>なまえ</th>' + stages.map(s =>
+    `<th class="stg" title="${BQ.esc(s.lesson)}／${BQ.esc(s.title)}">${s.no}</th>`).join('');
+
+  const body = document.getElementById('matrixBody');
+  body.innerHTML = '';
+  const stuck = stages.map(() => 0);
+  current.students.forEach(s => {
+    const cleared = Math.floor(s.progress / 100 * stages.length);
+    const tr = document.createElement('tr');
+    let cells = '';
+    stages.forEach((_, i) => {
+      let cls = 'none', mark = '';
+      if (i < cleared) { cls = 'done'; mark = '★'; }
+      else if (i === cleared && s.progress < 100) { cls = 'part'; mark = '…'; stuck[i]++; }
+      cells += `<td><div class="cellmark ${cls}">${mark}</div></td>`;
+    });
+    tr.innerHTML = `<td style="white-space:nowrap"><b>${BQ.esc(s.name)}</b></td>${cells}`;
+    body.appendChild(tr);
+  });
+
+  const sl = document.getElementById('stuckList');
+  const ranked = stuck.map((n, i) => ({ n, i })).filter(x => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 3);
+  sl.innerHTML = ranked.length ? ranked.map(x => `
+    <div class="row-between" style="padding:10px 0;border-bottom:1px solid #f0f1f7">
+      <div><b>ステージ ${stages[x.i].no}</b> <span class="small muted">${BQ.esc(stages[x.i].title)}</span></div>
+      <div class="row"><span class="bar accent" style="width:120px"><span style="width:${x.n / current.students.length * 100}%"></span></span>
+        <span class="badge amber">${x.n}人が停滞</span></div>
+    </div>`).join('') : '<p class="small muted mb-0">停滞している児童生徒はいません。</p>';
+}
+
+/* ---- タブ ---- */
+function setTab(name) {
+  ['roster', 'progress', 'settings'].forEach(t => {
+    document.getElementById('tab-' + t).style.display = t === name ? '' : 'none';
+    document.querySelector(`.tabs button[data-tab="${t}"]`).classList.toggle('active', t === name);
+  });
+  if (name === 'progress') renderMatrix();
+}
+
+/* ---- 設定 ---- */
+function fillCourseSelects() {
+  const opts = COURSES.map(c => `<option value="${c.id}">${c.title}</option>`).join('');
+  document.getElementById('setCourse').innerHTML = opts;
+  document.getElementById('ncCourse').innerHTML = opts;
+}
+function renderSettings() {
+  document.getElementById('setName').value = current.name;
+  document.getElementById('setCourse').value = current.course;
+  document.getElementById('setPeriod').value = current.period || '';
+}
+function saveSettings() {
+  current.name = document.getElementById('setName').value || current.name;
+  current.course = document.getElementById('setCourse').value;
+  current.period = document.getElementById('setPeriod').value;
+  persist(); renderAll(); BQ.toast('クラス設定を保存しました');
+}
+function deleteClass() {
+  if (classes.length <= 1) { BQ.toast('最後のクラスは削除できません'); return; }
+  if (!confirm(`「${current.name}」を削除しますか？この操作は取り消せません。`)) return;
+  classes = classes.filter(c => c.id !== current.id);
+  current = classes[0]; persist(); renderAll(); BQ.toast('クラスを削除しました');
+}
+
+/* ---- 作成・追加 ---- */
+function randCode() {
+  const L = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+  const p = n => Array.from({ length: n }, () => L[Math.floor(Math.random() * L.length)]).join('');
+  return p(3) + '-' + Math.floor(1000 + Math.random() * 8999);
+}
+function createClass() {
+  const name = document.getElementById('ncName').value.trim();
+  if (!name) { BQ.toast('クラス名を入力してください'); return; }
+  const c = {
+    id: 'c' + Date.now(), name, code: randCode(),
+    course: document.getElementById('ncCourse').value,
+    grade: document.getElementById('ncGrade').value,
+    teacher: (BQ.user() && BQ.user().name) || '田中 陽子',
+    created: new Date().toISOString().slice(0, 10),
+    period: document.getElementById('ncPeriod').value, students: []
+  };
+  classes.push(c); current = c; persist();
+  document.getElementById('newClassModal').classList.remove('open');
+  document.getElementById('ncName').value = '';
+  renderAll(); BQ.toast('クラス「' + name + '」を作成しました（コード ' + c.code + '）');
+}
+function addStudent() {
+  const name = document.getElementById('asName').value.trim();
+  if (!name) { BQ.toast('なまえを入力してください'); return; }
+  const login = document.getElementById('asLogin').value.trim() || 'user' + Math.floor(Math.random() * 900 + 100);
+  current.students.push({
+    id: 's' + Date.now(), name, kana: name, login, progress: 0, stars: 0,
+    lastActive: '—', flag: null
+  });
+  persist();
+  document.getElementById('addStudentModal').classList.remove('open');
+  document.getElementById('asName').value = ''; document.getElementById('asLogin').value = '';
+  renderAll(); BQ.toast(name + ' さんを名簿に追加しました');
+}
+function importRoster() {
+  const lines = document.getElementById('impText').value.split('\n').map(l => l.trim()).filter(Boolean);
+  if (!lines.length) { BQ.toast('名簿を貼り付けてください'); return; }
+  lines.forEach((l, i) => {
+    const [name, login] = l.split(',').map(s => (s || '').trim());
+    if (!name) return;
+    current.students.push({
+      id: 's' + Date.now() + i, name, kana: name,
+      login: login || 'user' + Math.floor(Math.random() * 900 + 100),
+      progress: 0, stars: 0, lastActive: '—', flag: null
+    });
+  });
+  persist();
+  document.getElementById('importModal').classList.remove('open');
+  document.getElementById('impText').value = '';
+  renderAll(); BQ.toast(lines.length + '人を取り込みました');
+}
+
+/* ---- まとめて再描画 ---- */
+function renderAll() {
+  renderClassList(); renderHero(); renderRoster(); renderSettings();
+  if (document.getElementById('tab-progress').style.display !== 'none') renderMatrix();
+}
+
+fillCourseSelects();
+renderAll();
+</script>
+</body>
+</html>

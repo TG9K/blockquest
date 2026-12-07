@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>パズル — BlockQuest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<style>
+  body { background: #eef0f6; }
+
+  /* ---- ステージバー ---- */
+  .stage-bar {
+    background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: var(--header-h); z-index: 40;
+  }
+  .stage-bar .inner { display: flex; align-items: center; gap: 16px; padding: 10px 0; flex-wrap: wrap; }
+  .crumb { font-size: .84rem; color: var(--ink-3); }
+  .stage-title { font-weight: 800; font-size: .96rem; }
+  .stage-bar .stage-list { gap: 6px; }
+  .counter {
+    display: flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px;
+    background: var(--brand-light); color: var(--brand); font-weight: 800; font-size: .86rem;
+  }
+  .counter.over { background: #fdeaef; color: var(--pink); }
+  .bar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+  /* ---- レイアウト ---- */
+  .play { display: grid; grid-template-columns: 400px 1fr; gap: 18px; padding: 18px 0 40px; align-items: start; }
+
+  .panel { background: #fff; border-radius: 18px; border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .panel-pad { padding: 18px 20px; }
+  .task-title { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; margin: 0 0 6px; }
+  .task-desc { font-size: .9rem; color: var(--ink-2); margin: 0; }
+  .goal-line { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 10px 14px;
+    background: #f5f6fb; border-radius: 12px; font-size: .85rem; font-weight: 700; color: var(--ink-2); }
+
+  /* ---- 迷路 ---- */
+  .maze { padding: 10px; background: #dfe3f2; border-radius: 16px; margin: 16px 0 0; }
+  .maze-inner { position: relative; border-radius: 10px; overflow: hidden; }
+  .maze-grid { display: grid; gap: 0; }
+  .mcell { aspect-ratio: 1; display: grid; place-items: center; font-size: 1.15rem;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.5); }
+  .mcell.wall { background: #97a0c4; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+  .mcell.path { background: #fdf3e0; }
+  .gem { transition: transform .25s, opacity .25s; }
+  .gem.taken { transform: scale(0); opacity: 0; }
+  .flag { filter: drop-shadow(0 1px 1px rgba(0,0,0,.2)); }
+
+  .actor { position: absolute; left: 0; top: 0; display: grid; place-items: center;
+    transition: left .18s ease, top .18s ease; z-index: 2; }
+  .actor-body {
+    width: 74%; height: 74%; border-radius: 30%; background: var(--brand);
+    display: grid; place-items: center; color: #fff; font-size: .9rem; line-height: 1;
+    box-shadow: 0 3px 8px rgba(0,0,0,.25); transition: transform .18s ease;
+  }
+  .actor.bump .actor-body { animation: shake .3s; background: var(--pink); }
+  .actor.sparkle .actor-body { animation: pulse .4s; }
+  @keyframes shake { 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 10px rgba(255,159,28,.5); } }
+
+  /* ---- コントロール ---- */
+  .controls { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .controls .btn { flex: 1; min-width: 92px; }
+  .sub-controls { display: flex; gap: 8px; margin-top: 8px; }
+  .sub-controls .btn { flex: 1; }
+
+  .run-msg {
+    margin-top: 12px; padding: 12px 14px; border-radius: 12px; font-size: .88rem; font-weight: 700;
+    display: none;
+  }
+  .run-msg.show { display: block; }
+  .run-msg.bad  { background: #fdeaef; color: #c92a52; }
+  .run-msg.good { background: #e4f7e8; color: #1e8a31; }
+
+  /* ---- コードパネル ---- */
+  .code-panel { display: none; margin-top: 14px; }
+  .code-panel.open { display: block; }
+  .code-body {
+    background: #1b1d2a; color: #d5d9f0; border-radius: 12px; padding: 14px 16px; margin: 0;
+    font-family: "SFMono-Regular", Consolas, "Courier New", monospace; font-size: .78rem;
+    line-height: 1.6; white-space: pre-wrap; max-height: 240px; overflow: auto;
+  }
+
+  /* ---- Blockly ---- */
+  .ws-panel { overflow: hidden; }
+  .ws-head { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 18px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .ws-head h3 { margin: 0; font-size: .95rem; }
+  #blocklyArea { position: relative; }
+  #blocklyDiv { height: clamp(460px, 68vh, 720px); width: 100%; }
+  .offline-note { padding: 40px; text-align: center; color: var(--ink-3); font-size: .92rem; }
+  .injectionDiv { border-radius: 0 0 18px 18px; }
+
+  /* ---- クリアモーダル ---- */
+  .ok-top { background: linear-gradient(150deg, var(--brand), var(--purple)); color: #fff;
+    padding: 30px 26px; text-align: center; }
+  .ok-top h2 { color: #fff; margin: 0 0 6px; }
+  .ok-stars { font-size: 2.6rem; letter-spacing: 6px; color: #ffd166; }
+  .ok-stars .off { color: rgba(255,255,255,.3); }
+  .ok-metrics { display: flex; gap: 12px; justify-content: center; margin-top: 6px; }
+  .ok-metrics div { background: #f5f6fb; border-radius: 12px; padding: 10px 18px; text-align: center; }
+  .ok-metrics b { display: block; font-size: 1.3rem; color: var(--brand); }
+  .ok-metrics span { font-size: .74rem; color: var(--ink-3); }
+
+  @media (max-width: 980px) {
+    .play { grid-template-columns: 1fr; }
+    #blocklyDiv { height: 60vh; }
+  }
+</style>
+</head>
+<body data-page="courses">
+<header id="site-header"></header>
+
+<!-- ステージバー -->
+<div class="stage-bar">
+  <div class="wrap-lg inner">
+    <div>
+      <div class="crumb"><a href="courses.html">コース</a> › <a id="crumbCourse" href="#"></a></div>
+      <div class="stage-title" id="stageLabel"></div>
+    </div>
+    <div class="stage-list" id="stageNav"></div>
+    <div class="bar-right">
+      <div class="counter" id="blkCounter">🧩 ブロック <span id="blkUsed">0</span> / <span id="blkMax">0</span></div>
+      <button class="btn btn-ghost btn-sm" id="btnHint">💡 ヒント</button>
+    </div>
+  </div>
+</div>
+
+<main class="wrap-lg play">
+  <!-- 左：課題と迷路 -->
+  <section>
+    <div class="panel panel-pad">
+      <h2 class="task-title">🎯 <span id="lvTitle"></span></h2>
+      <p class="task-desc" id="lvDesc"></p>
+      <div class="goal-line">🏁 <span id="goalGems"></span>
+        <span class="badge gray" style="margin-left:auto">目標 <span id="idealNum"></span>ブロック</span>
+      </div>
+
+      <div class="maze">
+        <div class="maze-inner" id="mazeInner">
+          <div class="maze-grid" id="mazeGrid"></div>
+          <div class="actor" id="actor"><div class="actor-body" id="actorBody">▲</div></div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn btn-green btn-lg" id="btnRun">▶ じっこう</button>
+        <button class="btn btn-ghost btn-lg" id="btnReset">↺ もどす</button>
+      </div>
+      <div class="sub-controls">
+        <button class="btn btn-soft btn-sm" id="btnStep">⏭ 一歩ずつ</button>
+        <button class="btn btn-ghost btn-sm" id="btnCode">&lt;/&gt; コードを見る</button>
+        <button class="btn btn-ghost btn-sm" id="btnClear">🗑 全部けす</button>
+      </div>
+
+      <div class="run-msg" id="runMsg"></div>
+
+      <div class="code-panel" id="codePanel">
+        <div class="small muted" style="margin-bottom:6px">ブロックはこんなコードになっています（JavaScript）</div>
+        <pre class="code-body" id="codeBody"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 右：Blockly -->
+  <section class="panel ws-panel">
+    <div class="ws-head">
+      <h3>🧩 ブロックをならべよう</h3>
+      <span class="small muted">左のパレットからドラッグして「▶ はじめ」の下につなげます</span>
+    </div>
+    <div id="blocklyArea"><div id="blocklyDiv"></div></div>
+  </section>
+</main>
+
+<!-- クリアモーダル -->
+<div class="modal-back" id="okModal">
+  <div class="modal">
+    <div class="ok-top">
+      <div class="ok-stars" id="okStars">★★★</div>
+      <h2 class="mt-2">ステージクリア！</h2>
+      <p style="color:rgba(255,255,255,.85);margin:0" id="okComment"></p>
+    </div>
+    <div class="modal-body center">
+      <div class="ok-metrics">
+        <div><b id="okUsed">0</b><span>使ったブロック</span></div>
+        <div><b id="okIdeal">0</b><span>もくひょう</span></div>
+      </div>
+      <p class="small muted mt-2 mb-0">ブロック数を減らすと★が増えます。</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" data-close>もう一度ためす</button>
+      <button class="btn btn-primary" id="okNext">つぎのステージへ →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ヒントモーダル -->
+<div class="modal-back" id="hintModal">
+  <div class="modal">
+    <div class="modal-body">
+      <h3>💡 ヒント</h3>
+      <p id="hintText" class="mb-2"></p>
+      <ul class="small muted" style="padding-left:1.2em">
+        <li>「一歩ずつ」を押すと、光っているブロックと動きを見くらべられます。</li>
+        <li>「まがる」だけでは前に進みません。まがったあとに「すすむ」が必要です。</li>
+        <li>同じ動きが続くときは「くりかえす」でまとめると★が増えます。</li>
+      </ul>
+    </div>
+    <div class="modal-foot"><button class="btn btn-primary" data-close>とじる</button></div>
+  </div>
+</div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/common.js"></script>
+<script src="https://unpkg.com/blockly@13.2.1/blockly.min.js"></script>
+<script src="https://unpkg.com/blockly@13.2.1/msg/ja.js"></script>
+<script src="assets/js/puzzle.js"></script>
+</body>
+</html>

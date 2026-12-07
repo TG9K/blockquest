@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>コースをえらぶ — BlockQuest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<style>
+  .page-head { background: linear-gradient(160deg, #eef0ff, #f7f4ff); padding: 44px 0 40px; border-bottom: 1px solid var(--line); }
+  .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 26px 0; }
+  .chip {
+    padding: 8px 16px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff;
+    font-weight: 800; font-size: .87rem; color: var(--ink-2); cursor: pointer; font-family: inherit;
+  }
+  .chip:hover { border-color: var(--brand); color: var(--brand); }
+  .chip.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .filter-label { font-size: .8rem; font-weight: 800; color: var(--ink-3); margin-right: 2px; }
+
+  .course-card { overflow: hidden; display: flex; flex-direction: column; position: relative;
+    transition: transform .15s, box-shadow .15s; color: var(--ink); }
+  .course-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); text-decoration: none; }
+  .course-top { height: 110px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; font-size: 2.6rem; }
+  .course-body { padding: 20px 22px 22px; flex: 1; display: flex; flex-direction: column; }
+  .course-body h3 { margin-bottom: 6px; font-size: 1.1rem; }
+  .course-body p { font-size: .88rem; color: var(--ink-2); flex: 1; }
+  .taglist { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 12px; }
+  .course-foot { display: flex; gap: 8px; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 14px; margin-top: 8px; }
+  .prog-row { display: flex; align-items: center; gap: 10px; font-size: .8rem; font-weight: 800; color: var(--ink-3); }
+  .ribbon { position: absolute; top: 14px; right: 14px; }
+
+  .continue {
+    display: grid; grid-template-columns: auto 1fr auto; gap: 20px; align-items: center; padding: 22px 26px;
+  }
+  .continue .ic { width: 60px; height: 60px; border-radius: 16px; display: grid; place-items: center; font-size: 1.8rem; background: var(--brand-light); }
+  @media (max-width: 620px) { .continue { grid-template-columns: 1fr; text-align: center; } }
+</style>
+</head>
+<body data-page="courses">
+<header id="site-header"></header>
+
+<section class="page-head">
+  <div class="wrap">
+    <span class="badge">コース</span>
+    <h1 class="mt-2 mb-0">なにを つくってみる？</h1>
+    <p class="muted">学年・レベルからコースを選びましょう。どのコースも途中から自由に切りかえられます。</p>
+  </div>
+</section>
+
+<section class="section-sm">
+  <div class="wrap">
+    <!-- つづきから -->
+    <div class="card continue" id="continueCard" style="display:none">
+      <div class="ic" id="contIcon">🧭</div>
+      <div>
+        <div class="badge green">つづきから</div>
+        <h3 class="mt-1 mb-0" id="contTitle"></h3>
+        <div class="prog-row mt-1">
+          <span class="bar brand" style="width:220px"><span id="contBar" style="width:0%"></span></span>
+          <span id="contPct">0%</span>
+        </div>
+      </div>
+      <a class="btn btn-primary btn-lg" id="contBtn" href="#">つづける →</a>
+    </div>
+
+    <!-- フィルタ -->
+    <div class="filters">
+      <span class="filter-label">学年</span>
+      <button class="chip on" data-f="grade" data-v="all">すべて</button>
+      <button class="chip" data-f="grade" data-v="low">小1〜小3</button>
+      <button class="chip" data-f="grade" data-v="mid">小3〜小6</button>
+      <button class="chip" data-f="grade" data-v="high">小5〜中3</button>
+      <span class="filter-label" style="margin-left:14px">レベル</span>
+      <button class="chip on" data-f="level" data-v="all">すべて</button>
+      <button class="chip" data-f="level" data-v="にゅうもん">にゅうもん</button>
+      <button class="chip" data-f="level" data-v="きそ">きそ</button>
+      <button class="chip" data-f="level" data-v="おうよう">おうよう</button>
+    </div>
+
+    <div class="grid grid-3" id="grid"></div>
+    <div class="empty card mt-3" id="noHit" style="display:none">条件に合うコースがありません。</div>
+  </div>
+</section>
+
+<footer id="site-footer"></footer>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/common.js"></script>
+<script>
+  const filter = { grade: 'all', level: 'all' };
+
+  function render() {
+    const grid = document.getElementById('grid');
+    grid.innerHTML = '';
+    const list = COURSES.filter(c =>
+      (filter.grade === 'all' || c.gradeKey === filter.grade) &&
+      (filter.level === 'all' || c.level === filter.level));
+
+    list.forEach(c => {
+      const pct = BQ.courseProgress(c.id);
+      const a = document.createElement('a');
+      a.className = 'card course-card';
+      a.href = `course.html?id=${c.id}`;
+      a.innerHTML = `
+        <div class="course-top" style="background:${c.color}14">
+          <span>${c.icon}</span>
+          <span style="font-size:.72rem;font-weight:800;color:${c.color};letter-spacing:.06em">${c.level.toUpperCase()}</span>
+        </div>
+        ${c.ready ? '' : '<span class="ribbon badge amber">準備中</span>'}
+        <div class="course-body">
+          <h3>${c.title}</h3>
+          <div class="taglist">${c.tags.map(t => `<span class="badge gray">${t}</span>`).join('')}</div>
+          <p>${c.subtitle}</p>
+          <div class="course-foot">
+            <span class="small muted">${c.grade}・${c.hours}</span>
+            ${pct > 0
+              ? `<span class="prog-row"><span class="bar" style="width:70px"><span style="width:${pct}%"></span></span>${pct}%</span>`
+              : `<span class="badge" style="background:${c.color}1a;color:${c.color}">はじめる →</span>`}
+          </div>
+        </div>`;
+      grid.appendChild(a);
+    });
+    document.getElementById('noHit').style.display = list.length ? 'none' : '';
+  }
+
+  document.querySelectorAll('.chip').forEach(btn => {
+    btn.onclick = () => {
+      const f = btn.dataset.f;
+      document.querySelectorAll(`.chip[data-f="${f}"]`).forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      filter[f] = btn.dataset.v;
+      render();
+    };
+  });
+
+  /* つづきから */
+  (function () {
+    const pct = BQ.courseProgress('maze');
+    if (pct === 0) return;
+    const c = getCourse('maze');
+    document.getElementById('continueCard').style.display = '';
+    document.getElementById('contIcon').textContent = c.icon;
+    document.getElementById('contTitle').textContent = c.title;
+    document.getElementById('contBar').style.width = pct + '%';
+    document.getElementById('contPct').textContent = pct + '%';
+    document.getElementById('contBtn').href = `course.html?id=${c.id}`;
+  })();
+
+  render();
+</script>
+</body>
+</html>

@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BlockQuest — ブロックでまなぶ、はじめてのプログラミング</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<style>
+  /* ---------- ヒーロー ---------- */
+  .hero {
+    position: relative; overflow: hidden;
+    background: linear-gradient(160deg, #eef0ff 0%, #f8f4ff 45%, #fff6ec 100%);
+    padding: 76px 0 88px;
+  }
+  .hero::before, .hero::after {
+    content: ''; position: absolute; border-radius: 40px; opacity: .5;
+  }
+  .hero::before { width: 260px; height: 260px; background: #d9defc; right: -60px; top: -70px; transform: rotate(24deg); }
+  .hero::after  { width: 180px; height: 180px; background: #ffe4c4; left: -50px; bottom: -60px; transform: rotate(-18deg); }
+  .hero .inner { position: relative; display: grid; grid-template-columns: 1.05fr .95fr; gap: 48px; align-items: center; }
+  .hero h1 { font-size: 2.7rem; letter-spacing: -.01em; }
+  .hero h1 .hl {
+    background: linear-gradient(transparent 62%, rgba(255,159,28,.55) 0);
+  }
+  .hero p.lead { font-size: 1.08rem; color: var(--ink-2); max-width: 46ch; }
+  .hero-cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 26px; }
+  .hero-meta { display: flex; gap: 22px; margin-top: 28px; flex-wrap: wrap; color: var(--ink-3); font-size: .85rem; font-weight: 700; }
+
+  /* デモ用の飾りブロック */
+  .demo-card {
+    background: #fff; border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+    padding: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+  }
+  .demo-blocks { display: grid; gap: 8px; align-content: start; }
+  .blk {
+    color: #fff; font-weight: 800; font-size: .82rem; padding: 9px 14px;
+    border-radius: 8px; position: relative; box-shadow: inset 0 -2px 0 rgba(0,0,0,.14);
+  }
+  .blk::after {
+    content: ''; position: absolute; left: 16px; bottom: -5px; width: 16px; height: 6px;
+    background: inherit; border-radius: 0 0 5px 5px;
+  }
+  .blk.move   { background: #4f5bd5; }
+  .blk.turn   { background: #6f7ae0; }
+  .blk.repeat { background: #2fb344; }
+  .blk.nest   { margin-left: 18px; }
+  .demo-maze { display: grid; gap: 3px; align-self: center; }
+  .demo-maze .cell { aspect-ratio: 1; border-radius: 5px; background: #e8eaf5; }
+  .demo-maze .cell.path { background: #fff2dd; }
+  .demo-maze .cell.hero-c { background: var(--brand); border-radius: 8px; }
+  .demo-maze .cell.goal { background: var(--green); }
+  .demo-cap { grid-column: 1/-1; font-size: .76rem; color: var(--ink-3); text-align: center; margin: 0; }
+
+  /* ---------- 統計 ---------- */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; text-align: center; }
+  .stat .num { font-size: 2rem; font-weight: 800; color: var(--brand); line-height: 1.2; }
+  .stat .lbl { font-size: .85rem; color: var(--ink-3); font-weight: 700; }
+
+  /* ---------- 特徴 ---------- */
+  .feature { padding: 26px; }
+  .feature .ic {
+    width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center;
+    font-size: 1.4rem; margin-bottom: 14px;
+  }
+  .feature p { font-size: .92rem; color: var(--ink-2); margin: 0; }
+
+  /* ---------- コースカード ---------- */
+  .course-card { overflow: hidden; display: flex; flex-direction: column; transition: transform .15s, box-shadow .15s; }
+  .course-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); text-decoration: none; }
+  .course-top { height: 92px; display: grid; place-items: center; font-size: 2.4rem; }
+  .course-body { padding: 20px; flex: 1; display: flex; flex-direction: column; }
+  .course-body h3 { margin-bottom: 6px; font-size: 1.05rem; color: var(--ink); }
+  .course-body p { font-size: .87rem; color: var(--ink-2); flex: 1; }
+  .course-foot { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+
+  /* ---------- 先生セクション ---------- */
+  .teacher-band { background: #1b1d2a; color: #fff; border-radius: 28px; padding: 48px; }
+  .teacher-band h2 { color: #fff; }
+  .teacher-band p { color: #a9aecb; }
+  .tlist { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 12px; }
+  .tlist li { display: flex; gap: 10px; align-items: flex-start; font-size: .93rem; color: #d7dbef; }
+  .tlist .chk { color: #56d97b; font-weight: 800; }
+  .band-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; align-items: center; }
+  .mini-table { background: #262a3d; border-radius: 16px; padding: 18px; font-size: .84rem; }
+  .mini-table .r { display: grid; grid-template-columns: 1.4fr 1fr 52px; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid #343850; }
+  .mini-table .r:last-child { border-bottom: 0; }
+  .mini-table .r.h { color: #8f95b8; font-size: .74rem; font-weight: 800; }
+  .mini-bar { height: 7px; background: #3a3f5a; border-radius: 99px; overflow: hidden; }
+  .mini-bar span { display: block; height: 100%; background: #56d97b; border-radius: 99px; }
+
+  .cta { text-align: center; background: linear-gradient(135deg, var(--brand), var(--purple));
+    border-radius: 28px; padding: 56px 32px; color: #fff; }
+  .cta h2 { color: #fff; font-size: 1.9rem; }
+  .cta p { color: rgba(255,255,255,.85); }
+
+  @media (max-width: 940px) {
+    .hero .inner, .band-grid { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .teacher-band { padding: 32px 24px; }
+    .hero h1 { font-size: 2rem; }
+  }
+</style>
+</head>
+<body data-page="home">
+<header id="site-header"></header>
+
+<!-- ============ ヒーロー ============ -->
+<section class="hero">
+  <div class="wrap-lg inner">
+    <div>
+      <span class="badge">🎉 2026年度 新カリキュラム対応</span>
+      <h1 class="mt-2">ブロックをならべて、<br><span class="hl">プログラミングの考え方</span>を。</h1>
+      <p class="lead">
+        文字を打たなくても大丈夫。ドラッグ＆ドロップのブロックで、順次・くりかえし・条件分岐を
+        遊びながら身につけられます。小学1年生から中学生まで、学年に合わせたコースをそろえました。
+      </p>
+      <div class="hero-cta">
+        <a class="btn btn-accent btn-lg" href="puzzle.html?course=maze&lesson=l1&level=0">▶ さっそく試してみる</a>
+        <a class="btn btn-ghost btn-lg" href="courses.html">コースを見る</a>
+      </div>
+      <div class="hero-meta">
+        <span>✅ 登録なしで体験できます</span>
+        <span>✅ 学校でずっと無料</span>
+        <span>✅ タブレット対応</span>
+      </div>
+    </div>
+
+    <div class="demo-card">
+      <div class="demo-blocks">
+        <div class="blk repeat">4回 くりかえす</div>
+        <div class="blk move nest">まえに すすむ</div>
+        <div class="blk turn nest">右に まがる</div>
+        <div class="blk move">ジェムを あつめる</div>
+      </div>
+      <div class="demo-maze" id="demoMaze"></div>
+      <p class="demo-cap">▲ 実際のパズル画面のイメージ</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 統計 ============ -->
+<section class="section-sm">
+  <div class="wrap">
+    <div class="card card-pad">
+      <div class="stats">
+        <div class="stat"><div class="num">1,240</div><div class="lbl">導入校</div></div>
+        <div class="stat"><div class="num">38万</div><div class="lbl">学習者アカウント</div></div>
+        <div class="stat"><div class="num">6</div><div class="lbl">コース</div></div>
+        <div class="stat"><div class="num">100%</div><div class="lbl">教材利用料 無料</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 特徴 ============ -->
+<section class="section">
+  <div class="wrap">
+    <div class="center mb-3">
+      <h2>BlockQuest の3つの特徴</h2>
+      <p class="muted">つまずかせない設計で、先生の負担も減らします。</p>
+    </div>
+    <div class="grid grid-3">
+      <div class="card feature">
+        <div class="ic" style="background:#eef0ff;color:#4f5bd5">🧩</div>
+        <h3>すぐに動く、すぐに分かる</h3>
+        <p>ブロックを組んで「実行」を押すと、キャラクターがその場で動きます。まちがえても何度でもやり直せるので、試行錯誤が自然に生まれます。</p>
+      </div>
+      <div class="card feature">
+        <div class="ic" style="background:#e4f7e8;color:#2fb344">📈</div>
+        <h3>一人ひとりの進み方が見える</h3>
+        <p>だれがどのステージでつまずいているかを一覧で確認。声をかけるべき児童生徒がすぐ分かるので、机間指導がスムーズになります。</p>
+      </div>
+      <div class="card feature">
+        <div class="ic" style="background:#fff2dd;color:#e8880a">👩‍🏫</div>
+        <h3>指導案とセットで届く</h3>
+        <p>各レッスンに授業計画・板書例・ワークシートが付属。プログラミングが専門でない先生でも、そのまま45分の授業ができます。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 人気コース ============ -->
+<section class="section" style="padding-top:0">
+  <div class="wrap">
+    <div class="row-between mb-3">
+      <div>
+        <h2 class="mb-0">人気のコース</h2>
+        <p class="muted mb-0">学年と目的から選べます</p>
+      </div>
+      <a class="btn btn-soft" href="courses.html">すべてのコース →</a>
+    </div>
+    <div class="grid grid-3" id="courseGrid"></div>
+  </div>
+</section>
+
+<!-- ============ 先生向け ============ -->
+<section class="section" style="padding-top:0">
+  <div class="wrap">
+    <div class="teacher-band">
+      <div class="band-grid">
+        <div>
+          <span class="badge amber">先生・学校のみなさまへ</span>
+          <h2 class="mt-2">クラスをつくって、5分で授業をはじめる。</h2>
+          <p>クラスコードを配るだけ。メールアドレスがない児童でも「写真ログイン」や「ひみつのことば」で参加できます。</p>
+          <ul class="tlist">
+            <li><span class="chk">✔</span><span>クラス作成・名簿の一括登録（CSV / Google Classroom 連携）</span></li>
+            <li><span class="chk">✔</span><span>ステージごとの正誤・使用ブロック数・つまずき箇所の可視化</span></li>
+            <li><span class="chk">✔</span><span>児童生徒の個人情報は最小限。保護者向け説明資料も用意</span></li>
+          </ul>
+          <div class="hero-cta">
+            <a class="btn btn-accent" href="classes.html">クラスを作成する</a>
+            <a class="btn btn-ghost" href="teacher.html">ダッシュボードを見る</a>
+          </div>
+        </div>
+        <div class="mini-table">
+          <div class="r h"><span>児童名</span><span>しんちょく</span><span>★</span></div>
+          <div class="r"><span>遠藤 ひかる</span><span class="mini-bar"><span style="width:100%"></span></span><span>12</span></div>
+          <div class="r"><span>青木 みなと</span><span class="mini-bar"><span style="width:92%"></span></span><span>11</span></div>
+          <div class="r"><span>井上 さくら</span><span class="mini-bar"><span style="width:78%"></span></span><span>9</span></div>
+          <div class="r"><span>上田 けんた</span><span class="mini-bar"><span style="width:45%;background:#ffb020"></span></span><span>5</span></div>
+          <div class="r"><span>加藤 あやね</span><span class="mini-bar"><span style="width:33%;background:#ef476f"></span></span><span>4</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CTA ============ -->
+<section class="section" style="padding-top:0">
+  <div class="wrap">
+    <div class="cta">
+      <h2>今日から、はじめよう。</h2>
+      <p>アカウント登録は1分。まずは迷路コースの最初のステージから。</p>
+      <div class="row" style="justify-content:center;margin-top:22px">
+        <a class="btn btn-accent btn-lg" href="login.html?mode=signup">むりょうで はじめる</a>
+        <a class="btn btn-ghost btn-lg" href="puzzle.html?course=maze&lesson=l1&level=0">体験だけしてみる</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer id="site-footer"></footer>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/common.js"></script>
+<script>
+  /* ヒーローの飾り迷路 */
+  (function () {
+    const g = ['#####', '#S..#', '###.#', '###G#', '#####'];
+    const el = document.getElementById('demoMaze');
+    el.style.gridTemplateColumns = `repeat(${g[0].length}, 1fr)`;
+    g.forEach(row => [...row].forEach(ch => {
+      const d = document.createElement('div');
+      d.className = 'cell' + (ch === '#' ? '' : ' path') +
+        (ch === 'S' ? ' hero-c' : '') + (ch === 'G' ? ' goal' : '');
+      el.appendChild(d);
+    }));
+  })();
+
+  /* 人気コース3件 */
+  (function () {
+    const grid = document.getElementById('courseGrid');
+    COURSES.slice(0, 3).forEach(c => {
+      const a = document.createElement('a');
+      a.className = 'card course-card';
+      a.href = `course.html?id=${c.id}`;
+      a.innerHTML = `
+        <div class="course-top" style="background:${c.color}1a">${c.icon}</div>
+        <div class="course-body">
+          <h3>${c.title}</h3>
+          <p>${c.subtitle}</p>
+          <div class="course-foot">
+            <span class="badge gray">${c.grade}</span>
+            <span class="badge gray">${c.hours}</span>
+            <span class="badge" style="background:${c.color}1a;color:${c.color}">${c.level}</span>
+          </div>
+        </div>`;
+      grid.appendChild(a);
+    });
+  })();
+</script>
+</body>
+</html>

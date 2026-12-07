@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>コース詳細 — BlockQuest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<style>
+  .course-head { color: #fff; padding: 46px 0 40px; }
+  .course-head h1 { color: #fff; }
+  .course-head p { color: rgba(255,255,255,.86); max-width: 58ch; }
+  .course-head .badge { background: rgba(255,255,255,.2); color: #fff; }
+  .head-grid { display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: center; }
+  .head-stats { display: flex; gap: 26px; background: rgba(255,255,255,.14); padding: 18px 26px; border-radius: 18px; }
+  .head-stats .n { font-size: 1.5rem; font-weight: 800; line-height: 1.2; }
+  .head-stats .l { font-size: .78rem; opacity: .85; }
+  .crumbs { font-size: .84rem; color: rgba(255,255,255,.75); margin-bottom: 10px; }
+  .crumbs a { color: rgba(255,255,255,.9); }
+
+  .lesson { display: grid; grid-template-columns: 54px 1fr auto; gap: 18px; padding: 22px 24px;
+    border-bottom: 1px solid var(--line); align-items: center; }
+  .lesson:last-child { border-bottom: 0; }
+  .lesson .no { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center;
+    font-weight: 800; background: var(--brand-light); color: var(--brand); }
+  .lesson h3 { margin: 0 0 2px; font-size: 1.03rem; }
+  .lesson p { margin: 0; font-size: .86rem; color: var(--ink-3); }
+  .sidebar-item { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid #f0f1f7; font-size: .9rem; }
+  .sidebar-item:last-child { border-bottom: 0; }
+  .layout { display: grid; grid-template-columns: 1fr 330px; gap: 26px; align-items: start; }
+  @media (max-width: 940px) {
+    .layout, .head-grid { grid-template-columns: 1fr; }
+    .lesson { grid-template-columns: 44px 1fr; }
+    .lesson > .stage-wrap { grid-column: 1/-1; }
+  }
+</style>
+</head>
+<body data-page="courses">
+<header id="site-header"></header>
+
+<section class="course-head" id="courseHead">
+  <div class="wrap">
+    <div class="crumbs"><a href="courses.html">コース一覧</a> › <span id="crumbTitle"></span></div>
+    <div class="head-grid">
+      <div>
+        <span class="badge" id="cLevel"></span>
+        <h1 class="mt-2 mb-1" id="cTitle"></h1>
+        <p id="cSub"></p>
+      </div>
+      <div class="head-stats">
+        <div><div class="n" id="sLessons">0</div><div class="l">レッスン</div></div>
+        <div><div class="n" id="sStages">0</div><div class="l">ステージ</div></div>
+        <div><div class="n" id="sHours">-</div><div class="l">目安時間</div></div>
+        <div><div class="n" id="sPct">0%</div><div class="l">しんちょく</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-sm">
+  <div class="wrap layout">
+    <!-- レッスン一覧 -->
+    <div>
+      <div class="card">
+        <div class="card-head">
+          <h3>レッスン</h3>
+          <a class="btn btn-primary btn-sm" id="startBtn" href="#">つづきから はじめる →</a>
+        </div>
+        <div id="lessons"></div>
+      </div>
+
+      <div class="card card-pad mt-3">
+        <h3>このコースで身につくこと</h3>
+        <div class="grid grid-2" style="gap:14px">
+          <div class="row" style="align-items:flex-start"><span>🧠</span><div><b>順次処理</b><p class="small muted mb-0">上から順に実行される、という基本のしくみ</p></div></div>
+          <div class="row" style="align-items:flex-start"><span>🔁</span><div><b>反復（ループ）</b><p class="small muted mb-0">同じ処理をまとめて短く書く考え方</p></div></div>
+          <div class="row" style="align-items:flex-start"><span>🔀</span><div><b>条件分岐</b><p class="small muted mb-0">状況に応じて動きを変える判断</p></div></div>
+          <div class="row" style="align-items:flex-start"><span>🔍</span><div><b>デバッグ</b><p class="small muted mb-0">思い通りに動かない原因を見つける力</p></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- サイドバー -->
+    <aside>
+      <div class="card card-pad">
+        <h3 style="font-size:1rem">コース情報</h3>
+        <div class="sidebar-item"><span>👦</span><div><b>対象学年</b><br><span class="muted small" id="iGrade"></span></div></div>
+        <div class="sidebar-item"><span>⏱️</span><div><b>目安時間</b><br><span class="muted small" id="iHours"></span></div></div>
+        <div class="sidebar-item"><span>🏷️</span><div><b>学習内容</b><br><span class="muted small" id="iTags"></span></div></div>
+        <div class="sidebar-item"><span>💻</span><div><b>推奨環境</b><br><span class="muted small">PC / タブレット（Chrome・Edge・Safari）</span></div></div>
+      </div>
+
+      <div class="card card-pad mt-3">
+        <h3 style="font-size:1rem">先生向け資料</h3>
+        <p class="small muted">各レッスンに指導案と評価ルーブリックが付属します。</p>
+        <div class="grid" style="gap:8px">
+          <a class="btn btn-ghost btn-sm" href="#" onclick="BQ.toast('モックのためダウンロードされません');return false">📄 指導案（PDF）</a>
+          <a class="btn btn-ghost btn-sm" href="#" onclick="BQ.toast('モックのためダウンロードされません');return false">📝 ワークシート</a>
+          <a class="btn btn-ghost btn-sm" href="classes.html">👥 クラスに割り当てる</a>
+        </div>
+      </div>
+
+      <div class="card card-pad mt-3" style="background:#fff8e6;border-color:#ffe0a3">
+        <h3 style="font-size:1rem">💡 ヒント</h3>
+        <p class="small mb-0" style="color:#8a5b00">
+          つまずいたら「一歩ずつ実行」ボタンを使うと、ブロックが1つずつ光りながら動きます。
+          どこで間違えたか見つけやすくなります。
+        </p>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<footer id="site-footer"></footer>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/common.js"></script>
+<script>
+  const course = getCourse(BQ.qs('id', 'maze'));
+
+  document.getElementById('courseHead').style.background =
+    `linear-gradient(150deg, ${course.color}, ${course.color}bb 60%, #1b1d2a)`;
+  document.getElementById('crumbTitle').textContent = course.title;
+  document.getElementById('cTitle').textContent = course.icon + ' ' + course.title;
+  document.getElementById('cSub').textContent = course.subtitle;
+  document.getElementById('cLevel').textContent = course.level + '｜' + course.grade;
+  document.getElementById('iGrade').textContent = course.grade;
+  document.getElementById('iHours').textContent = course.hours;
+  document.getElementById('iTags').textContent = course.tags.join('・');
+  document.getElementById('sHours').textContent = course.hours.replace('約', '');
+
+  let stageCount = 0, firstUndone = null;
+  const host = document.getElementById('lessons');
+
+  course.lessons.forEach((ls, li) => {
+    const levels = getLevels(course.id, ls.id);
+    const row = document.createElement('div');
+    row.className = 'lesson';
+
+    let stagesHtml = '', badge = '';
+    if (levels) {
+      stageCount += levels.length;
+      stagesHtml = '<div class="stage-list">' + levels.map((lv, i) => {
+        const stars = BQ.getStars(course.id, ls.id, i);
+        const prevDone = i === 0 ? true : BQ.getStars(course.id, ls.id, i - 1) > 0;
+        let cls = 'stage';
+        if (stars > 0) cls += ' done';
+        else if (prevDone) { cls += ' current'; if (!firstUndone) firstUndone = { ls: ls.id, i }; }
+        return `<a class="${cls}" title="${BQ.esc(lv.title)}"
+                   href="puzzle.html?course=${course.id}&lesson=${ls.id}&level=${i}">${i + 1}</a>`;
+      }).join('') + '</div>';
+    } else if (ls.type === 'quiz') {
+      badge = '<span class="badge teal">クイズ</span>';
+      stagesHtml = '<a class="btn btn-ghost btn-sm" href="#" onclick="BQ.toast(\'クイズ画面は今回のモックには含まれません\');return false">クイズを開く</a>';
+    } else {
+      badge = '<span class="badge amber">準備中</span>';
+      stagesHtml = '<span class="small muted">近日公開</span>';
+    }
+
+    row.innerHTML = `
+      <div class="no">${li + 1}</div>
+      <div><h3>${ls.title} ${badge}</h3><p>${ls.desc}</p></div>
+      <div class="stage-wrap">${stagesHtml}</div>`;
+    host.appendChild(row);
+  });
+
+  document.getElementById('sLessons').textContent = course.lessons.length;
+  document.getElementById('sStages').textContent = stageCount;
+  const pct = BQ.courseProgress(course.id);
+  document.getElementById('sPct').textContent = pct + '%';
+
+  const start = firstUndone || { ls: course.lessons[0].id, i: 0 };
+  const btn = document.getElementById('startBtn');
+  if (getLevels(course.id, start.ls)) {
+    btn.href = `puzzle.html?course=${course.id}&lesson=${start.ls}&level=${start.i}`;
+    btn.textContent = pct > 0 ? 'つづきから はじめる →' : '最初から はじめる →';
+  } else {
+    btn.href = 'puzzle.html?course=maze&lesson=l1&level=0';
+    btn.textContent = '迷路コースで体験する →';
+  }
+</script>
+</body>
+</html>

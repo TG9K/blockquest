@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>学校の管理 — BlockQuest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<style>
+  .admin-head { background: #1b1d2a; color: #fff; padding: 30px 0; }
+  .admin-head h1 { color: #fff; font-size: 1.55rem; margin-bottom: 2px; }
+  .admin-head p { color: #9aa0bd; margin: 0; font-size: .9rem; }
+  .admin-head .btn-ghost { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.25); color: #fff; }
+  .admin-head .btn-ghost:hover { background: rgba(255,255,255,.2); color: #fff; }
+
+  .layout { display: grid; grid-template-columns: 220px 1fr; gap: 24px; padding: 24px 0 60px; align-items: start; }
+  .side-nav { position: sticky; top: calc(var(--header-h) + 16px); }
+  .side-nav button {
+    display: block; width: 100%; text-align: left; background: none; border: 0; padding: 11px 14px;
+    border-radius: 11px; font-family: inherit; font-weight: 800; font-size: .92rem; color: var(--ink-2);
+    cursor: pointer; margin-bottom: 3px;
+  }
+  .side-nav button:hover { background: #edeff7; }
+  .side-nav button.on { background: var(--brand); color: #fff; }
+
+  .seat-bar { height: 14px; border-radius: 999px; background: #eaecf3; overflow: hidden; }
+  .seat-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--brand), var(--purple)); }
+
+  .chart { display: flex; align-items: flex-end; gap: 10px; height: 150px; padding-top: 10px; }
+  .chart .col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; }
+  .chart .col .b { width: 100%; border-radius: 8px 8px 0 0; background: var(--brand); opacity: .85; transition: .2s; }
+  .chart .col:hover .b { opacity: 1; }
+  .chart .col small { font-size: .7rem; color: var(--ink-3); }
+
+  .role-pill { padding: 3px 10px; border-radius: 999px; font-size: .74rem; font-weight: 800; }
+  .role-pill.admin { background: #f3e9ff; color: #7a3fc4; }
+  .role-pill.teacher { background: #eef0ff; color: var(--brand); }
+
+  .setting-row { display: flex; gap: 14px; align-items: center; padding: 16px 0; border-bottom: 1px solid #f0f1f7; }
+  .setting-row:last-child { border-bottom: 0; }
+  .setting-row .grow b { display: block; font-size: .94rem; }
+  .setting-row .grow span { font-size: .82rem; color: var(--ink-3); }
+  .switch { width: 46px; height: 26px; border-radius: 999px; background: #d7dae6; position: relative;
+    cursor: pointer; flex: none; transition: .18s; }
+  .switch::after { content: ''; position: absolute; width: 20px; height: 20px; border-radius: 50%;
+    background: #fff; top: 3px; left: 3px; transition: .18s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .switch.on { background: var(--green); }
+  .switch.on::after { left: 23px; }
+
+  @media (max-width: 940px) { .layout { grid-template-columns: 1fr; } .side-nav { position: static; display: flex; gap: 6px; overflow-x: auto; } }
+</style>
+</head>
+<body data-page="admin">
+<header id="site-header"></header>
+
+<section class="admin-head">
+  <div class="wrap-lg row-between">
+    <div>
+      <span class="badge" style="background:rgba(255,255,255,.15);color:#fff">管理者向け</span>
+      <h1 class="mt-1" id="schoolName"></h1>
+      <p id="schoolMeta"></p>
+    </div>
+    <div class="row">
+      <button class="btn btn-ghost" onclick="BQ.toast('利用状況レポートを出力（モック）')">⬇ レポート出力</button>
+      <button class="btn btn-accent" onclick="openModal('inviteModal')">＋ 先生を招待</button>
+    </div>
+  </div>
+</section>
+
+<main class="wrap-lg layout">
+  <aside class="side-nav" id="sideNav">
+    <button class="on" data-p="overview">📊 概要</button>
+    <button data-p="teachers">👩‍🏫 先生アカウント</button>
+    <button data-p="classes">🏫 クラス一覧</button>
+    <button data-p="license">🎫 ライセンス</button>
+    <button data-p="settings">🔒 セキュリティ / データ</button>
+  </aside>
+
+  <section>
+    <!-- 概要 -->
+    <div data-panel="overview">
+      <div class="grid grid-4 mb-3">
+        <div class="card card-pad"><span class="small muted">先生アカウント</span><h2 class="mb-0" id="nTeachers">0</h2></div>
+        <div class="card card-pad"><span class="small muted">クラス数</span><h2 class="mb-0" id="nClasses">0</h2></div>
+        <div class="card card-pad"><span class="small muted">児童生徒</span><h2 class="mb-0" id="nStudents">0</h2></div>
+        <div class="card card-pad"><span class="small muted">今月の学習時間</span><h2 class="mb-0">418<small style="font-size:.9rem">時間</small></h2></div>
+      </div>
+
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-head"><h3>月別の利用状況</h3><span class="badge gray">2026年度</span></div>
+          <div class="card-pad">
+            <div class="chart" id="chart"></div>
+            <p class="small muted center mt-2 mb-0">アクティブな児童生徒数（人）</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>ライセンスの使用状況</h3></div>
+          <div class="card-pad">
+            <div class="row-between mb-2">
+              <b id="seatText"></b>
+              <span class="badge green" id="seatPct"></span>
+            </div>
+            <div class="seat-bar"><span id="seatBar" style="width:0%"></span></div>
+            <p class="small muted mt-2">有効期限：<b id="expires"></b>／プラン：<b id="planName"></b></p>
+            <div class="notice info"><span>ℹ️</span><span>残り席数が10%を切ると、管理者にメールでお知らせします。</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt-3">
+        <div class="card-head"><h3>コース別の利用</h3></div>
+        <div class="table-scroll">
+          <table class="tbl">
+            <thead><tr><th>コース</th><th>利用クラス</th><th>学習者</th><th>平均しんちょく</th><th>修了率</th></tr></thead>
+            <tbody id="courseUse"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 先生アカウント -->
+    <div data-panel="teachers" style="display:none">
+      <div class="card">
+        <div class="card-head">
+          <h3>先生アカウント（<span id="tCount">0</span>）</h3>
+          <div class="row">
+            <input class="input" id="tq" placeholder="名前・メールで検索" style="width:220px" oninput="renderTeachers()">
+            <button class="btn btn-primary btn-sm" onclick="openModal('inviteModal')">＋ 招待</button>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="tbl">
+            <thead><tr><th>名前</th><th>メール</th><th>権限</th><th>クラス</th><th>児童生徒</th><th>最終ログイン</th><th>状態</th><th></th></tr></thead>
+            <tbody id="teacherBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="notice mt-3"><span>⚠️</span><span>権限を「管理者」にすると、学校全体のアカウントとライセンスを操作できるようになります。</span></div>
+    </div>
+
+    <!-- クラス一覧 -->
+    <div data-panel="classes" style="display:none">
+      <div class="card">
+        <div class="card-head"><h3>学校内のすべてのクラス</h3>
+          <a class="btn btn-soft btn-sm" href="classes.html">クラス管理へ</a></div>
+        <div class="table-scroll">
+          <table class="tbl">
+            <thead><tr><th>クラス名</th><th>コード</th><th>担当</th><th>コース</th><th>人数</th><th>平均しんちょく</th><th></th></tr></thead>
+            <tbody id="classBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ライセンス -->
+    <div data-panel="license" style="display:none">
+      <div class="grid grid-2">
+        <div class="card card-pad">
+          <h3 style="font-size:1.05rem">現在のプラン</h3>
+          <h2 class="mb-1" id="planName2"></h2>
+          <p class="muted small">校内のすべての児童生徒・教職員が利用できます。教材の利用料は無料、
+            管理機能つきの学校ライセンスは年額契約です。</p>
+          <div class="row-between mt-2">
+            <span class="small muted">契約席数</span><b id="seats2"></b>
+          </div>
+          <div class="row-between">
+            <span class="small muted">使用中</span><b id="used2"></b>
+          </div>
+          <div class="row-between mb-2">
+            <span class="small muted">有効期限</span><b id="expires2"></b>
+          </div>
+          <div class="row">
+            <button class="btn btn-primary btn-sm" onclick="BQ.toast('席数の追加申請（モック）')">席数を追加</button>
+            <button class="btn btn-ghost btn-sm" onclick="BQ.toast('見積書の発行（モック）')">見積書を発行</button>
+          </div>
+        </div>
+        <div class="card card-pad">
+          <h3 style="font-size:1.05rem">請求先情報</h3>
+          <div class="field"><label>学校名</label><input class="input" id="billName"></div>
+          <div class="field"><label>担当者</label><input class="input" value="長谷川 誠"></div>
+          <div class="field"><label>請求先メール</label><input class="input" value="jimu@example.jp"></div>
+          <div class="field"><label>支払い方法</label>
+            <select class="select"><option>銀行振込（請求書払い）</option><option>クレジットカード</option></select></div>
+          <button class="btn btn-primary" onclick="BQ.toast('請求先情報を保存しました（モック）')">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- セキュリティ / データ -->
+    <div data-panel="settings" style="display:none">
+      <div class="card card-pad">
+        <h3 style="font-size:1.05rem">セキュリティ</h3>
+        <div class="setting-row">
+          <div class="grow"><b>2要素認証を必須にする</b><span>すべての先生アカウントに適用されます</span></div>
+          <div class="switch" onclick="this.classList.toggle('on')"></div>
+        </div>
+        <div class="setting-row">
+          <div class="grow"><b>校内ネットワークからのみアクセス許可</b><span>指定IPレンジ外からのログインを制限</span></div>
+          <div class="switch" onclick="this.classList.toggle('on')"></div>
+        </div>
+        <div class="setting-row">
+          <div class="grow"><b>児童生徒アカウントの自己登録を許可</b><span>クラスコードだけで参加できるようにします</span></div>
+          <div class="switch on" onclick="this.classList.toggle('on')"></div>
+        </div>
+      </div>
+
+      <div class="card card-pad mt-3">
+        <h3 style="font-size:1.05rem">データとプライバシー</h3>
+        <div class="setting-row">
+          <div class="grow"><b>学習ログの保存期間</b><span>期間を過ぎたログは自動的に削除されます</span></div>
+          <select class="select" style="width:auto"><option>1年</option><option selected>3年</option><option>卒業まで</option></select>
+        </div>
+        <div class="setting-row">
+          <div class="grow"><b>作品の校外公開</b><span>児童生徒がつくった作品を学校の外に公開できるか</span></div>
+          <div class="switch" onclick="this.classList.toggle('on')"></div>
+        </div>
+        <div class="setting-row">
+          <div class="grow"><b>データの書き出し</b><span>学習履歴と名簿を CSV / JSON で取得します</span></div>
+          <button class="btn btn-ghost btn-sm" onclick="BQ.toast('エクスポートを開始（モック）')">書き出す</button>
+        </div>
+        <div class="setting-row">
+          <div class="grow" style="color:var(--pink)"><b>年度末の一括処理</b><span>卒業生のアカウントをまとめてアーカイブします</span></div>
+          <button class="btn btn-danger btn-sm" onclick="BQ.toast('年度末処理ウィザード（モック）')">実行する</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- 招待モーダル -->
+<div class="modal-back" id="inviteModal">
+  <div class="modal">
+    <div class="modal-body">
+      <h3>先生を招待</h3>
+      <div class="field"><label>メールアドレス</label>
+        <input class="input" id="ivMail" placeholder="teacher@example.jp"></div>
+      <div class="field"><label>お名前</label><input class="input" id="ivName" placeholder="例：佐藤 一郎"></div>
+      <div class="field"><label>権限</label>
+        <select class="select" id="ivRole"><option>教員</option><option>管理者</option></select></div>
+      <div class="notice info"><span>✉️</span><span>招待メールが届き、リンクからパスワードを設定すると利用開始できます。</span></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" data-close>キャンセル</button>
+      <button class="btn btn-primary" onclick="invite()">招待を送信</button>
+    </div>
+  </div>
+</div>
+
+<footer id="site-footer"></footer>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/common.js"></script>
+<script>
+let classes;
+try { classes = JSON.parse(localStorage.getItem('bq_classes')) || null; } catch (e) { classes = null; }
+if (!classes || !classes.length) classes = JSON.parse(JSON.stringify(CLASSES));
+let teachers = TEACHERS.slice();
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+document.querySelectorAll('[data-close]').forEach(b =>
+  b.onclick = () => b.closest('.modal-back').classList.remove('open'));
+
+/* ヘッダー */
+document.getElementById('schoolName').textContent = SCHOOL.name;
+document.getElementById('schoolMeta').textContent =
+  `${SCHOOL.plan}　管理者：${SCHOOL.admin}　有効期限 ${SCHOOL.expires}`;
+document.getElementById('billName').value = SCHOOL.name;
+
+/* 概要 */
+const totalStudents = classes.reduce((s, c) => s + c.students.length, 0);
+document.getElementById('nTeachers').textContent = teachers.length;
+document.getElementById('nClasses').textContent = classes.length;
+document.getElementById('nStudents').textContent = SCHOOL.used;
+
+const seatPct = Math.round(SCHOOL.used / SCHOOL.seats * 100);
+document.getElementById('seatText').textContent = `${SCHOOL.used} / ${SCHOOL.seats} 席`;
+document.getElementById('seatPct').textContent = seatPct + '% 使用中';
+document.getElementById('seatBar').style.width = seatPct + '%';
+document.getElementById('expires').textContent = SCHOOL.expires;
+document.getElementById('planName').textContent = SCHOOL.plan;
+document.getElementById('planName2').textContent = SCHOOL.plan;
+document.getElementById('seats2').textContent = SCHOOL.seats + ' 席';
+document.getElementById('used2').textContent = SCHOOL.used + ' 席';
+document.getElementById('expires2').textContent = SCHOOL.expires;
+
+/* グラフ */
+const MONTHS = [['4月', 118], ['5月', 176], ['6月', 214], ['7月', 268], ['8月', 141], ['9月', 0]];
+const max = Math.max(...MONTHS.map(m => m[1]));
+document.getElementById('chart').innerHTML = MONTHS.map(([m, v]) => `
+  <div class="col" title="${m}：${v}人">
+    <span class="small" style="font-weight:800;color:var(--brand)">${v || ''}</span>
+    <div class="b" style="height:${max ? v / max * 100 : 0}%;${v === 0 ? 'background:#e4e6f0' : ''}"></div>
+    <small>${m}</small>
+  </div>`).join('');
+
+/* コース別 */
+document.getElementById('courseUse').innerHTML = COURSES.map((c, i) => {
+  const used = classes.filter(x => x.course === c.id);
+  const learners = used.reduce((s, x) => s + x.students.length, 0);
+  const avg = learners ? Math.round(used.flatMap(x => x.students).reduce((s, x) => s + x.progress, 0) / learners) : 0;
+  return `<tr>
+    <td><b>${c.icon} ${BQ.esc(c.title)}</b><br><span class="small muted">${c.grade}</span></td>
+    <td>${used.length}</td><td>${learners}</td>
+    <td><div class="row"><span class="bar" style="width:90px"><span style="width:${avg}%"></span></span>${avg}%</div></td>
+    <td>${learners ? Math.round(used.flatMap(x => x.students).filter(s => s.progress >= 100).length / learners * 100) : 0}%</td>
+  </tr>`;
+}).join('');
+
+/* 先生一覧 */
+function renderTeachers() {
+  const q = document.getElementById('tq').value.trim();
+  const list = teachers.filter(t => !q || t.name.includes(q) || t.email.includes(q));
+  document.getElementById('tCount').textContent = teachers.length;
+  document.getElementById('teacherBody').innerHTML = list.map((t, i) => `
+    <tr>
+      <td><div class="row"><span class="avatar sm ${['brand','teal','pink','purple','green'][i % 5]}">${BQ.esc(BQ.initials(t.name))}</span>
+        <b>${BQ.esc(t.name)}</b></div></td>
+      <td class="small">${BQ.esc(t.email)}</td>
+      <td><span class="role-pill ${t.role === '管理者' ? 'admin' : 'teacher'}">${t.role}</span></td>
+      <td>${t.classes}</td><td>${t.students}</td>
+      <td class="small muted">${t.last}</td>
+      <td>${t.status === 'active'
+        ? '<span class="badge green">有効</span>'
+        : '<span class="badge amber">招待中</span>'}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="BQ.toast('${BQ.esc(t.name)} の権限を変更（モック）')">管理</button></td>
+    </tr>`).join('') || '<tr><td colspan="8" class="empty">該当する先生がいません</td></tr>';
+}
+renderTeachers();
+
+function invite() {
+  const mail = document.getElementById('ivMail').value.trim();
+  const name = document.getElementById('ivName').value.trim();
+  if (!mail || !name) { BQ.toast('名前とメールアドレスを入力してください'); return; }
+  teachers.push({ id: 't' + Date.now(), name, email: mail,
+    role: document.getElementById('ivRole').value, classes: 0, students: 0, last: '—', status: 'invited' });
+  document.getElementById('inviteModal').classList.remove('open');
+  document.getElementById('ivMail').value = ''; document.getElementById('ivName').value = '';
+  renderTeachers();
+  document.getElementById('nTeachers').textContent = teachers.length;
+  BQ.toast('招待を作成しました（モックのためメールは送信されません）');
+}
+
+/* クラス一覧 */
+document.getElementById('classBody').innerHTML = classes.map(c => {
+  const avg = Math.round(c.students.reduce((s, x) => s + x.progress, 0) / (c.students.length || 1));
+  return `<tr>
+    <td><b>${BQ.esc(c.name)}</b></td>
+    <td><code>${BQ.esc(c.code)}</code></td>
+    <td>${BQ.esc(c.teacher)}</td>
+    <td class="small">${BQ.esc(getCourse(c.course).title)}</td>
+    <td>${c.students.length}</td>
+    <td><div class="row"><span class="bar" style="width:90px"><span style="width:${avg}%"></span></span>${avg}%</div></td>
+    <td><a class="btn btn-ghost btn-sm" href="classes.html">開く</a></td>
+  </tr>`;
+}).join('');
+
+/* サイドナビ */
+document.querySelectorAll('#sideNav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#sideNav button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  document.querySelectorAll('[data-panel]').forEach(p =>
+    p.style.display = p.dataset.panel === b.dataset.p ? '' : 'none');
+});
+</script>
+</body>
+</html>

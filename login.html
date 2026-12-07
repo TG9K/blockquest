@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ログイン — BlockQuest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<style>
+  body { background: #fff; }
+  .auth { display: grid; grid-template-columns: 1fr 1fr; min-height: calc(100vh - var(--header-h)); }
+
+  /* 左：ブランドパネル */
+  .auth-side {
+    background: linear-gradient(160deg, #4f5bd5, #7b5fd6 55%, #9b5de5);
+    color: #fff; padding: 56px 48px; display: flex; flex-direction: column; justify-content: center;
+    position: relative; overflow: hidden;
+  }
+  .auth-side::after {
+    content: ''; position: absolute; width: 320px; height: 320px; border-radius: 60px;
+    background: rgba(255,255,255,.07); right: -100px; bottom: -110px; transform: rotate(22deg);
+  }
+  .auth-side h2 { color: #fff; font-size: 1.9rem; position: relative; }
+  .auth-side p { color: rgba(255,255,255,.82); max-width: 40ch; position: relative; }
+  .side-card {
+    position: relative; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2);
+    border-radius: 18px; padding: 20px; margin-top: 28px; backdrop-filter: blur(4px);
+  }
+  .side-card .q { font-size: .82rem; color: rgba(255,255,255,.75); font-weight: 800; }
+  .side-code { font-size: 1.8rem; font-weight: 800; letter-spacing: .16em; margin-top: 4px; }
+  .side-list { list-style: none; padding: 0; margin: 26px 0 0; display: grid; gap: 10px; position: relative; }
+  .side-list li { display: flex; gap: 9px; font-size: .92rem; color: rgba(255,255,255,.9); }
+
+  /* 右：フォーム */
+  .auth-main { display: grid; place-items: center; padding: 48px 24px; }
+  .auth-box { width: min(440px, 100%); }
+  .role-switch {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #f1f2f8;
+    padding: 5px; border-radius: 14px; margin-bottom: 24px;
+  }
+  .role-switch button {
+    border: 0; background: none; padding: 10px; border-radius: 10px; cursor: pointer;
+    font-family: inherit; font-weight: 800; font-size: .92rem; color: var(--ink-3);
+  }
+  .role-switch button.active { background: #fff; color: var(--brand); box-shadow: var(--shadow); }
+
+  .oauth { display: grid; gap: 10px; margin-bottom: 20px; }
+  .oauth button {
+    display: flex; align-items: center; justify-content: center; gap: 10px; padding: 11px;
+    border: 1.5px solid var(--line); border-radius: 12px; background: #fff; cursor: pointer;
+    font-family: inherit; font-weight: 700; font-size: .92rem; color: var(--ink-2);
+  }
+  .oauth button:hover { border-color: var(--brand); color: var(--brand); }
+  .divider { display: flex; align-items: center; gap: 12px; color: var(--ink-3); font-size: .8rem; margin: 20px 0; }
+  .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+
+  /* ひみつのことば（絵文字パスワード） */
+  .emoji-pick { display: flex; gap: 8px; flex-wrap: wrap; }
+  .emoji-pick button {
+    width: 48px; height: 48px; font-size: 1.4rem; border: 1.5px solid var(--line);
+    background: #fff; border-radius: 12px; cursor: pointer; transition: .12s;
+  }
+  .emoji-pick button:hover { border-color: var(--brand); transform: translateY(-2px); }
+  .emoji-pick button.on { border-color: var(--brand); background: var(--brand-light); }
+  .emoji-slots { display: flex; gap: 8px; margin-bottom: 10px; }
+  .emoji-slots div {
+    width: 48px; height: 48px; border-radius: 12px; background: #f1f2f8; display: grid;
+    place-items: center; font-size: 1.4rem; border: 1.5px dashed #d3d6e4;
+  }
+  .code-input { letter-spacing: .28em; text-transform: uppercase; font-weight: 800; text-align: center; font-size: 1.15rem; }
+
+  @media (max-width: 900px) {
+    .auth { grid-template-columns: 1fr; }
+    .auth-side { display: none; }
+  }
+</style>
+</head>
+<body data-page="login">
+<header id="site-header"></header>
+
+<div class="auth">
+  <!-- 左パネル -->
+  <aside class="auth-side">
+    <span class="badge amber" style="align-self:flex-start">デザインモックアップ</span>
+    <h2 class="mt-2">おかえりなさい！<br>つづきから はじめよう。</h2>
+    <p>前回のステージから再開できます。★をあつめて、コースをコンプリートしよう。</p>
+
+    <div class="side-card">
+      <div class="q">先生からもらったクラスコード</div>
+      <div class="side-code">HXP-4821</div>
+      <div class="small" style="color:rgba(255,255,255,.7)">※ この画面のデモ用コードです</div>
+    </div>
+
+    <ul class="side-list">
+      <li><span>🔐</span><span>児童はメールアドレスなしでログインできます</span></li>
+      <li><span>🖼️</span><span>低学年向けに「絵文字パスワード」に対応</span></li>
+      <li><span>🏫</span><span>Google Classroom / Microsoft 365 と連携可能</span></li>
+    </ul>
+  </aside>
+
+  <!-- 右フォーム -->
+  <main class="auth-main">
+    <div class="auth-box">
+      <h1 id="authTitle" style="font-size:1.7rem">ログイン</h1>
+      <p class="muted" id="authSub">アカウントを選んでください。</p>
+
+      <div class="role-switch">
+        <button id="tabStudent" class="active" onclick="setRole('student')">👦 児童・生徒</button>
+        <button id="tabTeacher" onclick="setRole('teacher')">👩‍🏫 先生</button>
+      </div>
+
+      <!-- 児童・生徒 -->
+      <form id="formStudent" onsubmit="return doLogin(event,'student')">
+        <div class="field">
+          <label for="classcode">クラスコード</label>
+          <input class="input code-input" id="classcode" value="HXP-4821" maxlength="7" autocomplete="off">
+          <div class="hint">先生から配られたカードに書いてあるよ</div>
+        </div>
+        <div class="field">
+          <label for="sname">なまえ（ユーザー名）</label>
+          <select class="select" id="sname">
+            <option value="青木 みなと">青木 みなと</option>
+            <option value="井上 さくら">井上 さくら</option>
+            <option value="上田 けんた">上田 けんた</option>
+            <option value="遠藤 ひかる">遠藤 ひかる</option>
+            <option value="加藤 あやね">加藤 あやね</option>
+          </select>
+          <div class="hint">クラスの名簿から自分をえらぼう</div>
+        </div>
+        <div class="field">
+          <label>ひみつのことば（3つえらぶ）</label>
+          <div class="emoji-slots" id="slots"><div></div><div></div><div></div></div>
+          <div class="emoji-pick" id="picker"></div>
+          <div class="hint">デモなので、どれを選んでもログインできます</div>
+        </div>
+        <button class="btn btn-primary btn-block btn-lg" type="submit">ログイン</button>
+        <p class="center small muted mt-2">
+          クラスコードがない？ <a href="courses.html">ゲストとして体験する</a>
+        </p>
+      </form>
+
+      <!-- 先生 -->
+      <form id="formTeacher" style="display:none" onsubmit="return doLogin(event,'teacher')">
+        <div class="oauth">
+          <button type="button" onclick="oauth('Google Classroom')">🟩 Google Classroom でつづける</button>
+          <button type="button" onclick="oauth('Microsoft 365')">🟦 Microsoft 365 でつづける</button>
+        </div>
+        <div class="divider">または メールアドレスで</div>
+        <div class="field">
+          <label for="tmail">メールアドレス</label>
+          <input class="input" id="tmail" type="email" value="tanaka@example.jp" autocomplete="off">
+        </div>
+        <div class="field" id="teacherNameField" style="display:none">
+          <label for="tname">お名前</label>
+          <input class="input" id="tname" value="田中 陽子">
+        </div>
+        <div class="field">
+          <label for="tpass">パスワード</label>
+          <input class="input" id="tpass" type="password" value="demo-password" autocomplete="off">
+          <div class="hint">デモ用のダミー値が入っています。実在の認証は行いません。</div>
+        </div>
+        <div class="field" id="schoolField" style="display:none">
+          <label for="tschool">学校名</label>
+          <input class="input" id="tschool" value="サンプル市立みどり東小学校">
+        </div>
+        <div class="row-between mb-2">
+          <label class="checkbox"><input type="checkbox" checked> ログイン状態を保持</label>
+          <a class="small" href="#" onclick="BQ.toast('デモのため送信されません');return false">パスワードを忘れた</a>
+        </div>
+        <button class="btn btn-primary btn-block btn-lg" type="submit" id="teacherSubmit">ログイン</button>
+        <p class="center small muted mt-2" id="switchLine">
+          アカウントをお持ちでない？ <a href="#" onclick="setMode('signup');return false">先生アカウントを作成</a>
+        </p>
+      </form>
+
+      <div class="notice info mt-3">
+        <span>ℹ️</span>
+        <span>これはモックアップです。入力内容はブラウザ内に保存されるだけで、どこにも送信されません。</span>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/common.js"></script>
+<script>
+  let role = 'student';
+  let mode = BQ.qs('mode', 'login');
+
+  /* 絵文字パスワード */
+  const EMOJIS = ['🐶','🍎','⚽','🚀','🌸','🐬','🎈','🦁','🍰','⭐','🚗','🐸'];
+  const picked = [];
+  const picker = document.getElementById('picker');
+  EMOJIS.forEach(e => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = e;
+    b.onclick = () => {
+      if (picked.length >= 3) { picked.length = 0; [...picker.children].forEach(c => c.classList.remove('on')); }
+      picked.push(e); b.classList.add('on'); drawSlots();
+    };
+    picker.appendChild(b);
+  });
+  function drawSlots() {
+    [...document.getElementById('slots').children].forEach((d, i) => d.textContent = picked[i] || '');
+  }
+
+  function setRole(r) {
+    role = r;
+    document.getElementById('tabStudent').classList.toggle('active', r === 'student');
+    document.getElementById('tabTeacher').classList.toggle('active', r === 'teacher');
+    document.getElementById('formStudent').style.display = r === 'student' ? '' : 'none';
+    document.getElementById('formTeacher').style.display = r === 'teacher' ? '' : 'none';
+    if (r === 'teacher') setMode(mode); else applyTitles();
+  }
+
+  function setMode(m) {
+    mode = m;
+    document.getElementById('teacherNameField').style.display = m === 'signup' ? '' : 'none';
+    document.getElementById('schoolField').style.display = m === 'signup' ? '' : 'none';
+    document.getElementById('teacherSubmit').textContent = m === 'signup' ? 'アカウントを作成' : 'ログイン';
+    document.getElementById('switchLine').innerHTML = m === 'signup'
+      ? 'すでにアカウントをお持ちですか？ <a href="#" onclick="setMode(\'login\');return false">ログイン</a>'
+      : 'アカウントをお持ちでない？ <a href="#" onclick="setMode(\'signup\');return false">先生アカウントを作成</a>';
+    applyTitles();
+  }
+
+  function applyTitles() {
+    const signup = role === 'teacher' && mode === 'signup';
+    document.getElementById('authTitle').textContent = signup ? '先生アカウントの作成' : 'ログイン';
+    document.getElementById('authSub').textContent = signup
+      ? '学校のメールアドレスで登録すると、クラス管理機能が使えます。'
+      : 'アカウントを選んでください。';
+  }
+
+  function oauth(name) { BQ.toast(name + ' 連携（モックのため実行されません）'); }
+
+  function doLogin(ev, r) {
+    ev.preventDefault();
+    if (r === 'student') {
+      const name = document.getElementById('sname').value;
+      BQ.setUser({ name, role: 'student', color: 'teal', classId: 'c1' });
+      location.href = 'courses.html';
+    } else {
+      const name = mode === 'signup' ? document.getElementById('tname').value : '田中 陽子';
+      BQ.setUser({ name, role: 'teacher', color: 'purple', school: SCHOOL.name });
+      location.href = 'teacher.html';
+    }
+    return false;
+  }
+
+  if (mode === 'signup') setRole('teacher'); else applyTitles();
+</script>
+</body>
+</html>
