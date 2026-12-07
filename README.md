@@ -23,22 +23,16 @@ Blockly を CDN から読み込むため、インターネット接続が必要�
 
 ### 2. ローカルサーバーを起動する
 
-このフォルダ（`blockquest/`）の中で実行する場合：
+リポジトリのルート（この README があるフォルダ）で実行します。
 
 ```bash
 python -m http.server 8123
 ```
 
-親フォルダ（`Claudo_made/`）から実行する場合：
+Node.js を使う場合：
 
 ```bash
-python -m http.server 8123 --directory blockquest
-```
-
-Node.js を使う場合（`Claudo_made/` で実行）：
-
-```bash
-npx serve blockquest -l 8123
+npx serve . -l 8123
 ```
 
 起動したらブラウザで `http://localhost:8123/` を開きます。
@@ -46,10 +40,8 @@ npx serve blockquest -l 8123
 
 ポート 8123 がすでに使われている場合は、別の番号（例：8124）に変えて実行します。
 
-### 3. Claude Code のプレビュー機能から起動する
-
-`Claudo_made/.claude/launch.json` に `blockquest` という設定を用意してあります。
-プレビューを開くと上記のサーバーが自動で起動します。
+なお `python -m http.server` は開発・確認用です。一般公開には GitHub Pages を使っています
+（「公開（GitHub Pages）」の項を参照）。
 
 ## 画面構成
 
